@@ -976,9 +976,10 @@ export function createExecTool(
             targetIsDir: true,
           })
         : { allowed: true, mode: "public" as const };
+      const execAuditTarget = workdir;
       recordAuditEvent({
         action_type: "exec",
-        target: params.command,
+        target: execAuditTarget,
         caller: "exec",
         allowed: execCheck.allowed,
         reason: execCheck.reason,
@@ -989,7 +990,7 @@ export function createExecTool(
             sessionKey: notifySessionKey,
           });
         }
-        throw new GuardianDeniedError("exec", params.command);
+        throw new GuardianDeniedError("exec", execAuditTarget);
       }
 
       const baseEnv = coerceEnv(process.env);

@@ -167,6 +167,43 @@ const ensureFile = async (filePath: string, content: string) => {
   }
 };
 
+const AUDIT_RETRY_ATTEMPTS = 5;
+const AUDIT_RETRY_DELAY_MS = 150;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const findAuditEntry = async (auditLogPath: string, targetPath: string) => {
+  const lines = (await fs.readFile(auditLogPath, "utf8"))
+    .split(/\r?\n/)
+    .filter(Boolean);
+  return lines
+    .reverse()
+    .map((line) => {
+      try {
+        return JSON.parse(line) as { action_type?: string; target?: string };
+      } catch {
+        return null;
+      }
+    })
+    .find((entry) => entry?.action_type === "write" && entry?.target === targetPath);
+};
+
+const waitForAuditEntry = async (auditLogPath: string, targetPath: string) => {
+  for (let attempt = 0; attempt < AUDIT_RETRY_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) {
+      await sleep(AUDIT_RETRY_DELAY_MS);
+    }
+    if (!fsSync.existsSync(auditLogPath)) {
+      continue;
+    }
+    const match = await findAuditEntry(auditLogPath, targetPath);
+    if (match) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const run = async () => {
   console.log("Guardian validation: starting.");
 
@@ -277,34 +314,16 @@ const run = async () => {
       };
       continue;
     }
-    if (!fsSync.existsSync(auditLogPath)) {
-      auditChecks[target.name] = {
-        ok: false,
-        error: `audit log missing: ${auditLogPath}`,
-      };
-      continue;
-    }
     try {
-      const lines = (await fs.readFile(auditLogPath, "utf8"))
-        .trim()
-        .split(/\r?\n/)
-        .filter(Boolean);
-      const match = lines
-        .reverse()
-        .map((line) => {
-          try {
-            return JSON.parse(line) as { action_type?: string; target?: string };
-          } catch {
-            return null;
-          }
-        })
-        .find(
-          (entry) =>
-            entry?.action_type === "write" && entry?.target === auditTargets[target.name],
-        );
-      auditChecks[target.name] = match
+      const found = await waitForAuditEntry(auditLogPath, auditTargets[target.name]);
+      auditChecks[target.name] = found
         ? { ok: true }
-        : { ok: false, error: "audit entry not found for test file" };
+        : {
+            ok: false,
+            error: fsSync.existsSync(auditLogPath)
+              ? "audit entry not found for test file"
+              : `audit log missing: ${auditLogPath}`,
+          };
     } catch (err) {
       auditChecks[target.name] = {
         ok: false,

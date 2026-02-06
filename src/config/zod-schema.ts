@@ -166,7 +166,7 @@ export const OpenClawSchema = z
           })
           .strict()
           .optional(),
-    })
+      })
       .strict()
       .optional(),
     guardian: GuardianSchema,

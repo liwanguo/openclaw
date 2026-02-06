@@ -1,12 +1,12 @@
 ---
 title: Guardian
-summary: Path-based guardrails for high-risk writes and exec actions.
+summary: Path-based guardrails for high-risk read/write/delete/exec actions.
 permalink: /security/guardian/
 ---
 
 # Guardian
 
-Guardian adds a minimal permission layer for OpenClaw tools. It is disabled by default and only blocks high-risk actions when enabled.
+Guardian adds a minimal permission layer for OpenClaw tools. It is disabled by default and only blocks high-risk actions when enabled. When enabled, it enforces read/write/delete/exec actions against the rules below.
 
 ## Enable Guardian
 
@@ -35,7 +35,7 @@ Rules are matched top to bottom and use prefix matching. If nothing matches, the
 
 ## Key file placement
 
-Place a key file named `guardian.keyFileName` in a directory to authorize writes and exec actions under that path. The lookup walks upward from the target directory, stopping after five levels or the filesystem root.
+Place a key file named `guardian.keyFileName` in a directory to authorize read/write/delete/exec actions under that path. The lookup walks upward from the target directory, stopping after five levels or the filesystem root.
 
 ## Fail mode
 

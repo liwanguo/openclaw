@@ -364,6 +364,7 @@ export function createOpenClawCodingTools(options?: {
 
         if (toolName === "read") {
           actionType = "read";
+          shouldGuard = true;
           if (typeof record?.path === "string") {
             targetPath = resolveToolPath(record.path);
             target = targetPath;

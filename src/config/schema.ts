@@ -458,7 +458,7 @@ const FIELD_HELP: Record<string, string> = {
   "diagnostics.cacheTrace.includePrompt": "Include prompt text in trace output (default: true).",
   "diagnostics.cacheTrace.includeSystem": "Include system prompt in trace output (default: true).",
   "guardian.enabled":
-    "Enable Guardian path enforcement for write/delete/exec actions (default: false).",
+    "Enable Guardian path enforcement for read/write/delete/exec actions (default: false).",
   "guardian.keyFileName":
     "Key file required for needs_key rules (default: .openclaw.key).",
   "guardian.rules": "Ordered path rules; first match wins.",
