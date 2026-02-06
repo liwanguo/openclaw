@@ -4,6 +4,9 @@ Docs: https://docs.openclaw.ai
 
 ## 2026.2.6
 
+### Fixed
+- Fixed reasoning models that don't support the `reasoning_effort` parameter (like XAI's `grok-4-1-fast-reasoning`) by respecting the `supportsReasoningEffort` compat flag in model configurations
+
 ### Changes
 
 - Tests: add test coverage for security/windows-acl.ts. (#9335) Thanks @M00N7682.
