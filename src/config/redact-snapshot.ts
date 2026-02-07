@@ -50,43 +50,12 @@ export function redactConfigObject<T>(value: T): T {
 }
 
 /**
- * Collect all sensitive string values from a config object.
- * Used for text-based redaction of the raw JSON5 source.
+ * Replace sensitive key values in a raw JSON5 string with the sentinel.
+ * We only redact key-value positions to avoid corrupting non-sensitive fields
+ * that happen to share the same value.
  */
-function collectSensitiveValues(obj: unknown): string[] {
-  const values: string[] = [];
-  if (obj === null || obj === undefined || typeof obj !== "object") {
-    return values;
-  }
-  if (Array.isArray(obj)) {
-    for (const item of obj) {
-      values.push(...collectSensitiveValues(item));
-    }
-    return values;
-  }
-  for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
-    if (isSensitiveKey(key) && typeof value === "string" && value.length > 0) {
-      values.push(value);
-    } else if (typeof value === "object" && value !== null) {
-      values.push(...collectSensitiveValues(value));
-    }
-  }
-  return values;
-}
-
-/**
- * Replace known sensitive values in a raw JSON5 string with the sentinel.
- * Values are replaced longest-first to avoid partial matches.
- */
-function redactRawText(raw: string, config: unknown): string {
-  const sensitiveValues = collectSensitiveValues(config);
-  sensitiveValues.sort((a, b) => b.length - a.length);
+function redactRawText(raw: string): string {
   let result = raw;
-  for (const value of sensitiveValues) {
-    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    result = result.replace(new RegExp(escaped, "g"), REDACTED_SENTINEL);
-  }
-
   const keyValuePattern =
     /(^|[{\s,])((["'])([^"']+)\3|([A-Za-z0-9_$.-]+))(\s*:\s*)(["'])([^"']*)\7/g;
   result = result.replace(
@@ -116,7 +85,7 @@ function redactRawText(raw: string, config: unknown): string {
  */
 export function redactConfigSnapshot(snapshot: ConfigFileSnapshot): ConfigFileSnapshot {
   const redactedConfig = redactConfigObject(snapshot.config);
-  const redactedRaw = snapshot.raw ? redactRawText(snapshot.raw, snapshot.config) : null;
+  const redactedRaw = snapshot.raw ? redactRawText(snapshot.raw) : null;
   const redactedParsed = snapshot.parsed ? redactConfigObject(snapshot.parsed) : snapshot.parsed;
 
   return {

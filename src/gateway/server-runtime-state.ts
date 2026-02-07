@@ -172,8 +172,6 @@ export async function createGatewayRuntimeState(params: {
       httpServer: server,
       wss,
       canvasHost,
-      clients,
-      resolvedAuth: params.resolvedAuth,
     });
   }
 
