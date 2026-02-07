@@ -814,6 +814,7 @@ async function handleSendAction(ctx: ResolvedActionContext): Promise<MessageActi
   const mediaUrl = readStringParam(params, "media", { trim: false });
   const gifPlayback = readBooleanParam(params, "gifPlayback") ?? false;
   const bestEffort = readBooleanParam(params, "bestEffort");
+  const silent = readBooleanParam(params, "silent");
 
   const replyToId = readStringParam(params, "replyTo");
   const threadId = readStringParam(params, "threadId");
@@ -878,6 +879,7 @@ async function handleSendAction(ctx: ResolvedActionContext): Promise<MessageActi
             }
           : undefined,
       abortSignal,
+      silent: silent ?? undefined,
     },
     to,
     message,
