@@ -1001,6 +1001,7 @@
                   "providers/openrouter",
                   "bedrock",
                   "providers/vercel-ai-gateway",
+                  "providers/nebius-token-factory",
                   "providers/moonshot",
                   "providers/minimax",
                   "providers/opencode",
