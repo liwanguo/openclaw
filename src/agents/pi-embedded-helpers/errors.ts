@@ -396,35 +396,13 @@ export function sanitizeUserFacingText(text: string): string {
     return stripped;
   }
 
-  if (/incorrect role information|roles must alternate/i.test(trimmed)) {
-    return (
-      "Message ordering conflict - please try again. " +
-      "If this persists, use /new to start a fresh session."
-    );
-  }
-
-  if (isContextOverflowError(trimmed)) {
-    return (
-      "Context overflow: prompt too large for the model. " +
-      "Try again with less input or a larger-context model."
-    );
-  }
-
-  if (isBillingErrorMessage(trimmed)) {
-    return BILLING_ERROR_USER_MESSAGE;
-  }
-
+  // Only rewrite texts that are clearly raw API error payloads (JSON objects or
+  // HTTP status lines).  Keyword-based rewrites (context overflow, role ordering,
+  // billing, etc.) are intentionally NOT done here because normal assistant replies
+  // can legitimately discuss those topics.  The error-specific rewrites already
+  // happen in formatAssistantErrorText() which only runs on stopReason === "error"
+  // responses.
   if (isRawApiErrorPayload(trimmed) || isLikelyHttpErrorText(trimmed)) {
-    return formatRawAssistantErrorForUi(trimmed);
-  }
-
-  if (ERROR_PREFIX_RE.test(trimmed)) {
-    if (isOverloadedErrorMessage(trimmed) || isRateLimitErrorMessage(trimmed)) {
-      return "The AI service is temporarily overloaded. Please try again in a moment.";
-    }
-    if (isTimeoutErrorMessage(trimmed)) {
-      return "LLM request timed out.";
-    }
     return formatRawAssistantErrorForUi(trimmed);
   }
 
