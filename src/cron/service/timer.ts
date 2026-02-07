@@ -23,6 +23,22 @@ export function armTimer(state: CronServiceState) {
   }
   const nextAt = nextWakeAtMs(state);
   if (!nextAt) {
+    if (!state.store) {
+      // Store couldn't be loaded (ensureLoaded failed). Schedule a retry so the
+      // scheduler recovers once the transient I/O error resolves instead of dying.
+      state.deps.log.warn(
+        { retryMs: MAX_TIMER_DELAY_MS },
+        "cron: store not loaded, scheduling retry",
+      );
+      state.timer = setTimeout(async () => {
+        try {
+          await onTimer(state);
+        } catch (err) {
+          state.deps.log.error({ err }, "cron: timer tick failed");
+          armTimer(state);
+        }
+      }, MAX_TIMER_DELAY_MS);
+    }
     return;
   }
   const delay = Math.max(nextAt - state.deps.nowMs(), 0);
@@ -33,7 +49,9 @@ export function armTimer(state: CronServiceState) {
     try {
       await onTimer(state);
     } catch (err) {
-      state.deps.log.error({ err: String(err) }, "cron: timer tick failed");
+      state.deps.log.error({ err }, "cron: timer tick failed");
+      // Belt-and-suspenders: re-arm even if onTimer throws past its finally block.
+      armTimer(state);
     }
   }, clampedDelay);
 }
