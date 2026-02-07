@@ -307,12 +307,12 @@ describe("subscribeEmbeddedPiSession", () => {
     handler?.({
       type: "message_update",
       message: { role: "assistant" },
-      assistantMessageEvent: { type: "text_delta", delta: "[[reply_to: 123" },
+      assistantMessageEvent: { type: "text_delta", delta: "[[reply_to: 123]]" },
     });
     handler?.({
       type: "message_update",
       message: { role: "assistant" },
-      assistantMessageEvent: { type: "text_delta", delta: "]] Hello" },
+      assistantMessageEvent: { type: "text_end", content: "[[reply_to: 123]]" },
     });
 
     const assistantMessage = {
@@ -324,10 +324,9 @@ describe("subscribeEmbeddedPiSession", () => {
     const payloads = onAgentEvent.mock.calls
       .map((call) => call[0]?.data as Record<string, unknown> | undefined)
       .filter((value): value is Record<string, unknown> => Boolean(value));
-    expect(payloads.length).toBeGreaterThan(0);
-    const last = payloads[payloads.length - 1];
-    expect(last?.text).toBe("Hello");
-    expect(last?.delta).toBe("Hello");
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]?.text).toBe("Hello");
+    expect(payloads[0]?.delta).toBe("Hello");
   });
 
   it("emits agent events when media arrives without text", () => {
