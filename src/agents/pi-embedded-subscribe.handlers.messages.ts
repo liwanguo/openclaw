@@ -261,6 +261,7 @@ export function handleMessageEnd(
     });
     ctx.state.emittedAssistantUpdate = true;
   }
+  ctx.state.lastStreamedAssistantCleaned = cleanedText;
 
   const addedDuringMessage = ctx.state.assistantTexts.length > ctx.state.assistantTextBaseline;
   const chunkerHasBuffered = ctx.blockChunker?.hasBuffered() ?? false;
@@ -374,5 +375,4 @@ export function handleMessageEnd(
   ctx.state.blockState.final = false;
   ctx.state.blockState.inlineCode = createInlineCodeState();
   ctx.state.lastStreamedAssistant = undefined;
-  ctx.state.lastStreamedAssistantCleaned = undefined;
 }
