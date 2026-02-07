@@ -211,30 +211,6 @@ export function handleMessageEnd(
   });
 
   const text = ctx.stripBlockTags(rawText, { thinking: false, final: false });
-  const { text: cleanedText, mediaUrls } = parseReplyDirectives(text);
-  const { text: previousCleanedText } = parseReplyDirectives(ctx.state.lastStreamedAssistant ?? "");
-  if (cleanedText && cleanedText !== previousCleanedText) {
-    const deltaText = cleanedText.startsWith(previousCleanedText)
-      ? cleanedText.slice(previousCleanedText.length)
-      : cleanedText;
-    emitAgentEvent({
-      runId: ctx.params.runId,
-      stream: "assistant",
-      data: {
-        text: cleanedText,
-        delta: deltaText,
-        mediaUrls: mediaUrls?.length ? mediaUrls : undefined,
-      },
-    });
-    void ctx.params.onAgentEvent?.({
-      stream: "assistant",
-      data: {
-        text: cleanedText,
-        delta: deltaText,
-        mediaUrls: mediaUrls?.length ? mediaUrls : undefined,
-      },
-    });
-  }
   const rawThinking =
     ctx.state.includeReasoning || ctx.state.streamReasoning
       ? extractAssistantThinking(assistantMessage) || extractThinkingFromTaggedText(rawText)
@@ -258,13 +234,20 @@ export function handleMessageEnd(
     }
   }
 
-  if (!ctx.state.emittedAssistantUpdate && (cleanedText || hasMedia)) {
+  const previousCleanedText = ctx.state.lastStreamedAssistantCleaned ?? "";
+  const shouldEmitFinalUpdate =
+    (!ctx.state.emittedAssistantUpdate && (cleanedText || hasMedia)) ||
+    (cleanedText && cleanedText !== previousCleanedText);
+  if (shouldEmitFinalUpdate) {
+    const deltaText = cleanedText.startsWith(previousCleanedText)
+      ? cleanedText.slice(previousCleanedText.length)
+      : cleanedText;
     emitAgentEvent({
       runId: ctx.params.runId,
       stream: "assistant",
       data: {
         text: cleanedText,
-        delta: cleanedText,
+        delta: deltaText,
         mediaUrls: hasMedia ? mediaUrls : undefined,
       },
     });
@@ -272,7 +255,7 @@ export function handleMessageEnd(
       stream: "assistant",
       data: {
         text: cleanedText,
-        delta: cleanedText,
+        delta: deltaText,
         mediaUrls: hasMedia ? mediaUrls : undefined,
       },
     });
