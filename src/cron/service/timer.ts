@@ -1,6 +1,8 @@
 import type { HeartbeatRunResult } from "../../infra/heartbeat-wake.js";
 import type { CronJob } from "../types.js";
 import type { CronEvent, CronServiceState } from "./state.js";
+import { loadConfig } from "../../config/config.js";
+import { checkCircuitBreaker } from "./fuse.js";
 import {
   computeJobNextRunAtMs,
   nextWakeAtMs,
@@ -60,6 +62,18 @@ export async function runDueJobs(state: CronServiceState) {
   if (!state.store) {
     return;
   }
+
+  // Check FUSE circuit breaker before processing any cron jobs
+  const config = loadConfig();
+  const shouldProceed = await checkCircuitBreaker(config, {
+    log: (msg: string) => state.deps.log.info(msg),
+  });
+
+  if (!shouldProceed) {
+    // Circuit breaker is open (HOLD), skip all cron jobs this cycle
+    return;
+  }
+
   const now = state.deps.nowMs();
   const due = state.store.jobs.filter((j) => {
     if (!j.enabled) {

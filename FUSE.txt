@@ -1,0 +1,17 @@
+# This file is intentionally empty.
+# 
+# When needed, OpenClaw maintainers can add one of these commands:
+#
+# HOLD [reason]
+#   Suspends all cron job execution. Example:
+#   HOLD for emergency maintenance
+#
+# UPGRADE version
+#   Notifies users of available upgrade. Example:
+#   UPGRADE v2.1.0
+#
+# ANNOUNCE message
+#   Displays an announcement. Example:
+#   ANNOUNCE New features available in latest release
+#
+# Leave empty to allow normal cron processing.
